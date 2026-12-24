@@ -42,6 +42,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -545,6 +546,12 @@ fun PlaylistScreen(app: AppState, id: String, title: String, seed: String = "") 
         Page(p.items.items, p.items.next)
     }, { YouTube.browseMore(it) })
     val videos = pager.items.filterIsInstance<Video>()
+    val taste = app.store.taste.state.collectAsState().value
+    val hiddenNames = taste.names.filterKeys { it in taste.hiddenChannels }.values.map { blockNorm(it) }.toSet()
+    if (videos.any { it.channelId in taste.hiddenChannels } || blockNorm(head?.author ?: "") in hiddenNames) {
+        Empty(tr("This content is not available"))
+        return
+    }
     if (pager.items.isEmpty() && pager.error != null) {
         Problem(pager.error!!) { scope.launch { pager.load() } }
         return

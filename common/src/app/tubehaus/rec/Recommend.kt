@@ -245,7 +245,8 @@ object Learn {
         store.taste.update { t ->
             // (as many channels and videos as the server keeps: a list that came from it isn't cut down by the next one hidden here)
             if (channel) t.copy(hiddenChannels = (t.hiddenChannels + v.channelId).distinct().takeLast(Store.MAX_BLOCKED),
-                ch = t.ch + (v.channelId to -CAP))
+                ch = t.ch + (v.channelId to -CAP),
+                names = if (v.author.isEmpty()) t.names else t.names + (v.channelId to v.author))
             else t.copy(hiddenVideos = (t.hiddenVideos + v.id).distinct().takeLast(Store.MAX_HIDDEN),
                 ch = if (v.channelId.isEmpty()) t.ch else t.ch + (v.channelId to ((t.ch[v.channelId] ?: 0.0) - 1.5).coerceIn(-CAP, CAP)))
         }

@@ -49,13 +49,14 @@ import app.tubehaus.rec.Learn
 @Composable
 fun AppState.dismissed(v: Video): Boolean {
     // up to 5000 ids, synced from the server (#622): a set, not a list walked for every card
-    val list = store.taste.state.collectAsState().value.hiddenVideos
-    val hidden = remember(list) { list.toSet() }
+    val taste = store.taste.state.collectAsState().value
+    val hidden = remember(taste.hiddenVideos) { taste.hiddenVideos.toSet() }
+    val hiddenChannels = remember(taste.hiddenChannels) { taste.hiddenChannels.toSet() }
     val hideWatched = store.settings.state.collectAsState().value.hideWatched
     val pos = if (hideWatched) store.lib.state.collectAsState().value.pos else emptyMap()
     val words = store.settings.state.collectAsState().value.blockWords
     val slop = aiSlopSet(this)
-    return !ownList() && (v.id in hidden || hideWatched && seenToEnd(pos[v.id]) || blockedBy(words, v) || v.channelId in slop)
+    return !ownList() && (v.id in hidden || v.channelId in hiddenChannels || noShorts && v.short || hideWatched && seenToEnd(pos[v.id]) || blockedBy(words, v) || v.channelId in slop)
 }
 
 /**
