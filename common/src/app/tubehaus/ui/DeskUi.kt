@@ -343,7 +343,7 @@ fun DeskShorts(app: AppState, edge: Dp) {
     val s = app.store.settings.value
     if (s.hideShorts || s.calm || s.kids) return
     val list = remember { mutableStateListOf<Video>() }
-    LaunchedEffect(Unit) { if (list.isEmpty()) runCatching { app.rec.shorts(12) }.getOrNull()?.let { list.addAll(it) } }
+    LaunchedEffect(Unit) { if (list.isEmpty()) runCatching { app.rec.shorts(12) }.getOrNull()?.let { list.addAll(it.filter { v -> !blockedBy(s.blockWords, v) }) } }
     if (list.isEmpty()) return
     val c = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 8.dp)) {

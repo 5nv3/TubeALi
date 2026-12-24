@@ -754,7 +754,7 @@ private fun SettingsRows(
                 Text(tr("Separated by commas. A video whose title or channel has one of them is left out of Home, Subscriptions, search and related videos"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(text, { t ->
                     text = t.take(2000)
-                    set { it.copy(blockWords = text.split(',').map { w -> w.trim() }.filter { w -> w.isNotEmpty() }.distinct()) }
+                    set { it.copy(blockWords = text.split(Regex("[,،;؛\\n]")).map { w -> w.trim() }.filter { w -> w.isNotEmpty() }.distinct()) }
                 }, Modifier.fillMaxWidth().padding(top = 8.dp).tvField())
             }
         }

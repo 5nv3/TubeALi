@@ -81,9 +81,47 @@ fun aiMarked(app: AppState, channelId: String): Boolean {
     return channelId in AiSlop.warn.collectAsState().value || channelId in aiBlock()
 }
 
-/** the video's title or channel has one of [words] (Hide videos with these words), case left aside */
+/**
+ * Text as the block list compares it: case left aside, Arabic letter variants folded together
+ * (إ أ آ to ا, ة to ه, ى to ي, ؤ ئ to ء), diacritics and tatweel dropped, and every run of
+ * punctuation or spaces becomes one space, so a phrase still matches however it was written.
+ */
+fun blockNorm(s: String): String {
+    val out = StringBuilder()
+    var space = true
+    for (ch in s.lowercase()) {
+        val c = when (ch) {
+            'إ', 'أ', 'آ', 'ٱ' -> 'ا'
+            'ة' -> 'ه'
+            'ى' -> 'ي'
+            'ؤ', 'ئ' -> 'ء'
+            in '\u064B'..'\u065F', '\u0670', '\u0640' -> continue
+            else -> ch
+        }
+        if (c.isLetterOrDigit()) { out.append(c); space = false }
+        else if (!space) { out.append(' '); space = true }
+    }
+    return out.toString().trim()
+}
+
+/** [text] has one of [words] (Hide videos with these words): a word or a whole phrase, as written */
+fun blockedBy(words: List<String>, text: String): Boolean {
+    if (words.isEmpty()) return false
+    val t = blockNorm(text)
+    return words.any { w -> val n = blockNorm(w); n.isNotEmpty() && t.contains(n) }
+}
+
+/** the video's title or channel has one of [words] */
 fun blockedBy(words: List<String>, v: Video): Boolean =
-    words.isNotEmpty() && words.any { w -> w.isNotBlank() && (v.title.contains(w, true) || v.author.contains(w, true)) }
+    words.isNotEmpty() && (blockedBy(words, v.title) || blockedBy(words, v.author))
+
+/** the channel's name or handle has one of [words] */
+fun blockedBy(words: List<String>, c: Channel): Boolean =
+    words.isNotEmpty() && (blockedBy(words, c.name) || blockedBy(words, c.handle))
+
+/** the playlist's title or channel has one of [words] */
+fun blockedBy(words: List<String>, p: Playlist): Boolean =
+    words.isNotEmpty() && (blockedBy(words, p.title) || blockedBy(words, p.author))
 
 /** a resume point [t, length] (seconds) at the end, or within its last 30 s: the video was watched (Hide watched videos) */
 fun seenToEnd(p: List<Long>?): Boolean {
@@ -92,8 +130,12 @@ fun seenToEnd(p: List<Long>?): Boolean {
     return len > 0 && t >= len - 30
 }
 
-/** a list you made yourself (Watch later, a playlist, history, downloads), not one suggested to you */
-fun AppState.ownList(): Boolean = current.let { it is Screen.Local || it is Screen.Playlist || it == Screen.History || it == Screen.Downloads }
+/**
+ * A list you made yourself (Watch later, your own playlists, history, downloads), not one suggested
+ * to you. A YouTube playlist opened from search or a channel is not yours, so blocked words and
+ * "not interested" still apply inside it.
+ */
+fun AppState.ownList(): Boolean = current.let { it is Screen.Local || it == Screen.History || it == Screen.Downloads }
 
 /** The ⋮ menu of a video: save, add to playlist, not interested, share. */
 /** one line of a video's menu: what it says, its picture (in the phone's sheet), what it does */

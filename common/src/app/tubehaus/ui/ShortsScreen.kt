@@ -113,7 +113,7 @@ fun ShortsScreen(app: AppState) {
             val got = app.rec.shorts(10, list.map { it.id }.toSet(), seeds.toList())
             // each Short once: the list keys its pages by id, and the same key twice ends the app
             val have = list.mapTo(HashSet()) { it.id }
-            list.addAll(got.filter { it.id.isNotEmpty() && have.add(it.id) })
+            list.addAll(got.filter { it.id.isNotEmpty() && have.add(it.id) && !blockedBy(app.store.settings.value.blockWords, it) })
             error = if (list.isEmpty()) tr("No Shorts found") else null
         } catch (e: Exception) {
             if (list.isEmpty()) error = e.message
@@ -124,7 +124,7 @@ fun ShortsScreen(app: AppState) {
             if (!app.store.settings.value.autoplay) { only = true; app.shortsNext = emptyList() } }
         // opened on a channel: its next Shorts, then the usual mix
         val have = list.mapTo(HashSet()) { it.id }
-        list.addAll(app.shortsNext.filter { it.id.isNotEmpty() && have.add(it.id) }); app.shortsNext = emptyList()
+        list.addAll(app.shortsNext.filter { it.id.isNotEmpty() && have.add(it.id) && !blockedBy(app.store.settings.value.blockWords, it) }); app.shortsNext = emptyList()
         if (list.size < 5) more()
     }
     // a list that stops at each Short, not Compose's VerticalPager: its pages added while it scrolls ended the app

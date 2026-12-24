@@ -275,7 +275,12 @@ fun ItemGrid(
     val pos = if (hideWatched && !own) app.store.lib.state.collectAsState().value.pos else emptyMap()
     val words = app.store.settings.state.collectAsState().value.blockWords
     val slop = aiSlopSet(app)
-    val list = items.distinctBy { it.id }.filter { own || !(it is Video && (it.id in dismissed || hideWatched && seenToEnd(pos[it.id]) || blockedBy(words, it) || it.channelId in slop)) }
+    val list = items.distinctBy { it.id }.filter { own || when (it) {
+        is Video -> !(it.id in dismissed || hideWatched && seenToEnd(pos[it.id]) || blockedBy(words, it) || it.channelId in slop)
+        is app.tubehaus.engine.Channel -> !blockedBy(words, it)
+        is app.tubehaus.engine.Playlist -> !blockedBy(words, it)
+        else -> true
+    } }
     // TV: the first card takes the remote's focus when the list arrives, so the arrows work at once
     val tv = LocalPlatform.current.tv
     val first = remember { FocusRequester() }

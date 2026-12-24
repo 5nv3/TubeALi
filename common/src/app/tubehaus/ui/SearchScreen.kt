@@ -131,6 +131,7 @@ fun SearchScreen(app: AppState, initial: String) {
         if (text == query || text.isBlank()) { suggestions = emptyList(); return@LaunchedEffect }
         delay(200)
         suggestions = runCatching { YouTube.suggestions(text) }.getOrDefault(emptyList())
+            .filter { !blockedBy(app.store.settings.value.blockWords, it) }
     }
     LaunchedEffect(Unit) { if (initial.isEmpty()) runCatching { focus.requestFocus() } }
 
@@ -248,15 +249,17 @@ fun SearchScreen(app: AppState, initial: String) {
         val refined = if (refine.active) refine.apply(loaded, Sys.nowMs() / 1000) else loaded
         // "All": YouTube sends a shelf of Shorts with each page (about half of it); as on its site they go in one row,
         // after the first results, and the list stays the videos you searched for
-        val shelfShorts = if (filter.type == 0 && !refine.active) refined.filter { it is Video && it.short }.map { it as Video } else emptyList()
+        val shelfShorts = if (filter.type == 0 && !refine.active) refined.filter { it is Video && it.short && !blockedBy(prefs.blockWords, it) }.map { it as Video } else emptyList()
         // YouTube's own suggestion shelves ("People also watched"...) apart from the results, under their titles, or
         // left out (#409); what YouTube doesn't mark as such stays where it was
-        val suggested = refined.filter { it is Video && it.section.isNotEmpty() && !it.short }.map { it as Video }
+        val suggested = refined.filter { it is Video && it.section.isNotEmpty() && !it.short && !blockedBy(prefs.blockWords, it) }.map { it as Video }
         val hideSuggested = prefs.searchHideSuggested
         val shown = refined.filter { !(shelfShorts.isNotEmpty() && it is Video && it.short) && !(it is Video && it.section.isNotEmpty() && !it.short) }
         val shelfOn = shelfShorts.isNotEmpty() || suggested.isNotEmpty()
         if (asking) AskSheet(app, query, loaded) { asking = false }
         when {
+            // searching for a blocked word or phrase itself: nothing at all, not even similar videos
+            blockedBy(prefs.blockWords, query) -> Empty(tr("This content is not available"))
             pager.items.isEmpty() && pager.loading -> Skeleton(rows = !compact && !grid && !app.platform.tv, wide = true)
             pager.items.isEmpty() && pager.error != null -> Problem(pager.error!!) { scope.launch { pager.load() } }
             pager.items.isEmpty() && pager.started -> Empty(tr("No results"))
