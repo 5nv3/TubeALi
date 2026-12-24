@@ -18,6 +18,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -49,23 +51,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The TubeHaus mark (web/y/icon.svg): a teal house with an arched door and a play triangle in it */
+/** The TubeALi mark: a red play disc with a teal orbit ring and its small satellite, on the 512 grid */
 @Composable
 fun HouseMark(modifier: Modifier = Modifier) {
-    val house = remember { PathParser().parsePathString("M72 244 256 82l184 162h-42v184H114V244z").toPath() }
-    val door = remember { PathParser().parsePathString("M204 428V312a52 52 0 0 1 104 0v116z").toPath() }
-    val play = remember { PathParser().parsePathString("m226 286 58 26-58 26z").toPath() }
+    val orbit = remember { PathParser().parsePathString("M435 176 L436 180 L437 184 L438 188 L437 192 L437 196 L436 201 L434 206 L432 211 L429 216 L426 221 L423 226 L419 231 L414 237 L409 242 L404 247 L398 253 L392 258 L386 264 L379 269 L372 275 L364 280 L356 285 L348 291 L340 296 L331 301 L323 306 L314 310 L305 315 L295 319 L286 324 L277 328 L267 332 L258 335 L248 339 L239 342 L229 345 L220 348 L211 350 L202 352 L193 354 L184 356 L175 358 L167 359 L159 360 L151 360 L143 360 L136 360 L129 360 L122 360 L116 359 L110 358 L105 356 L100 355 L95 353 L91 351 L87 348 L84 345 L81 342 L79 339 L77 336 L76 332 L75 328 L74 324 L75 320 L75 316 L76 311 L78 306 L80 301 L83 296 L86 291 L89 286 L93 281 L98 275 L103 270").toPath() }
+    val play = remember { PathParser().parsePathString("M228 190 332 256 228 322z").toPath() }
     Canvas(modifier) {
-        // the house spans x 72..440, y 82..428 of the 512 grid
-        val s = minOf(size.width / 368f, size.height / 346f)
+        val s = minOf(size.width, size.height) / 512f
         withTransform({
-            translate((size.width - 368f * s) / 2f, (size.height - 346f * s) / 2f)
+            translate((size.width - 512f * s) / 2f, (size.height - 512f * s) / 2f)
             scale(s, s, pivot = Offset.Zero)
-            translate(-72f, -82f)
         }) {
-            drawPath(house, Color(0xFF2DD4BF))
-            drawPath(door, Color(0xFF14283F))
+            drawPath(orbit, Color(0xFF2DD4BF), style = Stroke(width = 13f, cap = StrokeCap.Round))
+            drawCircle(Color(0xFFE62117), radius = 132f, center = Offset(256f, 256f))
             drawPath(play, Color.White)
+            drawCircle(Color(0xFF2DD4BF), radius = 17f, center = Offset(414f, 168f))
         }
     }
 }

@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- themed (monochrome) icon: the house with the door cut out, and the triangle in the door -->
+<!-- themed (monochrome) TubeALi mark: orbit ring, play disc with the triangle cut out, satellite -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.1576" android:scaleY="0.1576" android:translateX="13.65" android:translateY="13.81">
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
-            android:pathData="M72,244 L256,82 L440,244 L398,244 L398,428 L114,428 L114,244 Z M204,428 L204,312 A52,52 0 0 1 308,312 L308,428 Z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M226,286 L284,312 L226,338 Z" />
+    <group android:scaleX="0.1576" android:scaleY="0.1576" android:translateX="13.65" android:translateY="13.65">
+        <path android:strokeColor="#000000" android:strokeWidth="13" android:strokeLineCap="round"
+            android:fillColor="#00000000" android:pathData="M435,176 L436,180 L437,184 L438,188 L437,192 L437,196 L436,201 L434,206 L432,211 L429,216 L426,221 L423,226 L419,231 L414,237 L409,242 L404,247 L398,253 L392,258 L386,264 L379,269 L372,275 L364,280 L356,285 L348,291 L340,296 L331,301 L323,306 L314,310 L305,315 L295,319 L286,324 L277,328 L267,332 L258,335 L248,339 L239,342 L229,345 L220,348 L211,350 L202,352 L193,354 L184,356 L175,358 L167,359 L159,360 L151,360 L143,360 L136,360 L129,360 L122,360 L116,359 L110,358 L105,356 L100,355 L95,353 L91,351 L87,348 L84,345 L81,342 L79,339 L77,336 L76,332 L75,328 L74,324 L75,320 L75,316 L76,311 L78,306 L80,301 L83,296 L86,291 L89,286 L93,281 L98,275 L103,270" />
+        <path android:fillColor="#000000" android:fillType="evenOdd"
+            android:pathData="M124,256 a132,132 0 1,0 264,0 a132,132 0 1,0 -264,0 M228,190 L332,256 L228,322 Z" />
+        <path android:fillColor="#000000" android:pathData="M397,168 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0" />
     </group>
 </vector>
