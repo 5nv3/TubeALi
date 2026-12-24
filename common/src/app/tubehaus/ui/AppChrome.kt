@@ -37,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -120,26 +121,30 @@ internal fun OpeningIntro(app: AppState) {
         // the soft light behind the mark, swelling as it lands
         Box(Modifier.size(320.dp).graphicsLayer { val k = 0.5f + 0.7f * glow.value + 2.5f * zoom.value; scaleX = k; scaleY = k; alpha = glow.value * 0.55f }
             .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.35f), Color.Transparent))))
-        Row(
-            Modifier.graphicsLayer {
-                // centred on the house alone at first, on the whole name once it is out; then the rush forward
-                translationX = (1f - slide.value) * wordW / 2
-                val k = 1f + 5f * zoom.value * zoom.value
-                scaleX = k; scaleY = k
-            },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HouseMark(Modifier.zIndex(1f).size(width = 64.dp, height = 54.dp).graphicsLayer {
-                val k = 2.2f - 1.2f * mark.value; scaleX = k; scaleY = k; alpha = mark.value.coerceIn(0f, 1f)
-            })
-            Row(Modifier.padding(start = 12.dp).onSizeChanged { wordW = it.width.toFloat() }) {
-                word.forEachIndexed { i, ch ->
-                    val a = letters[i]
-                    Text(ch.toString(), Modifier.graphicsLayer {
-                        alpha = a.value.coerceIn(0f, 1f)
-                        // each letter slides out from the house's side
-                        translationX = -(i + 1) * 18.dp.toPx() * (1f - a.value)
-                    }, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, letterSpacing = (-1.4).sp, color = c.onBackground)
+        // the wordmark is Latin text: keep it left-to-right even in an Arabic (RTL) interface,
+        // or the letters come out reversed
+        CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Row(
+                Modifier.graphicsLayer {
+                    // centred on the house alone at first, on the whole name once it is out; then the rush forward
+                    translationX = (1f - slide.value) * wordW / 2
+                    val k = 1f + 5f * zoom.value * zoom.value
+                    scaleX = k; scaleY = k
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HouseMark(Modifier.zIndex(1f).size(width = 64.dp, height = 54.dp).graphicsLayer {
+                    val k = 2.2f - 1.2f * mark.value; scaleX = k; scaleY = k; alpha = mark.value.coerceIn(0f, 1f)
+                })
+                Row(Modifier.padding(start = 12.dp).onSizeChanged { wordW = it.width.toFloat() }) {
+                    word.forEachIndexed { i, ch ->
+                        val a = letters[i]
+                        Text(ch.toString(), Modifier.graphicsLayer {
+                            alpha = a.value.coerceIn(0f, 1f)
+                            // each letter slides out from the house's side
+                            translationX = -(i + 1) * 18.dp.toPx() * (1f - a.value)
+                        }, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, letterSpacing = (-1.4).sp, color = c.onBackground)
+                    }
                 }
             }
         }
@@ -148,15 +153,18 @@ internal fun OpeningIntro(app: AppState) {
 
 @Composable
 fun Logo(modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        // the computer: the house on its dark rounded square, as the app's icon in the taskbar and on the .exe
-        val p = LocalPlatform.current
-        if (!p.touch && !p.tv) Box(Modifier.size(28.dp).clip(Round(6.5.dp)).background(Color(0xFF14283F)), contentAlignment = Alignment.Center) {
-            HouseMark(Modifier.fillMaxSize().padding(4.dp))
+    // Latin wordmark: always left-to-right, also in an Arabic (RTL) interface
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            // the computer: the house on its dark rounded square, as the app's icon in the taskbar and on the .exe
+            val p = LocalPlatform.current
+            if (!p.touch && !p.tv) Box(Modifier.size(28.dp).clip(Round(6.5.dp)).background(Color(0xFF14283F)), contentAlignment = Alignment.Center) {
+                HouseMark(Modifier.fillMaxSize().padding(4.dp))
+            }
+            else HouseMark(Modifier.size(width = 26.dp, height = 22.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("TubeALi", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.6).sp)
         }
-        else HouseMark(Modifier.size(width = 26.dp, height = 22.dp))
-        Spacer(Modifier.width(6.dp))
-        Text("TubeALi", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.6).sp)
     }
 }
 
