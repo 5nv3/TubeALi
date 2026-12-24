@@ -201,30 +201,20 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
     /** a newer version to offer, found by [checkForUpdates] */
     var update by mutableStateOf<Remote.Release?>(null)
 
-    /** each time the app opens (at most every 10 minutes) unless [now]; [quiet]: say nothing when there is nothing new */
+    /**
+     * Each time the app opens (at most every 10 minutes) unless [now]; [quiet]: say nothing
+     * when there is nothing new. TubeALi has no release feed of its own yet, and upstream
+     * TubeHaus releases are a different app (another package and signing key), so they are
+     * never offered here; only the engine client list is refreshed, so playback fixes for
+     * YouTube changes still arrive without a new build.
+     */
     fun checkForUpdates(now: Boolean = false, quiet: Boolean = true) {
         val set = store.settings.value
-        // iOS: installed by hand (Sideloadly, AltStore), so a newer version opens its release page; the engine's fixes come here too
         if (!now && (!set.checkUpdates || Sys.nowMs() - set.checkedAt < 10 * 60_000L)) return
         scope.launch {
             store.settings.update { it.copy(checkedAt = Sys.nowMs()) }
             Remote.refreshClients()
-            val os = Sys.osName()
-            // Linux: the release page, to pick deb/rpm/tar.gz
-            // macOS: the Apple Silicon or the Intel build, whichever this Mac runs
-            val mac = if (Sys.osArch() == "aarch64") "-mac-arm64.dmg" else "-mac-x64.dmg"
-            val desktopFile = when { os.startsWith("Windows") -> ".msi"; os.startsWith("Mac") -> mac; else -> null }
-            // one release per version (app-v*) carries every platform's file
-            // Android: the APK signed with the same key as this one, or the system refuses it
-            // ("App not installed"): TubeHaus-release-*.apk for the release key, TubeHaus-*.apk otherwise
-            val pick: ((String) -> Boolean)? = when {
-                platform.name != "android" -> desktopFile?.let { f -> { n: String -> n.endsWith(f) } }
-                platform.releaseKey -> { n: String -> n.startsWith("TubeHaus-release-") && n.endsWith(".apk") }
-                else -> { n: String -> n.endsWith(".apk") && !n.startsWith("TubeHaus-release-") }
-            }
-            val r = Remote.newerReleaseWhere("app-v", VERSION, pick)
-            if (r != null && (now || r.version != store.settings.value.skipVersion)) update = r
-            else if (!quiet) toast(tr("TubeHaus is up to date"))
+            if (!quiet) toast(tr("TubeALi updates come from Ali's own releases"))
         }
     }
 

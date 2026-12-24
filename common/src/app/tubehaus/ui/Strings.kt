@@ -18688,6 +18688,7 @@ private val AR by lazy { mapOf(
     "Check now" to "التحقق الآن",
     "See if a newer version is out" to "معرفة ما إذا صدر إصدار أحدث",
     "TubeHaus is up to date" to "TubeHaus محدّث",
+    "TubeALi updates come from Ali's own releases" to "تحديثات TubeALi تأتي من إصدارات علي الخاصة",
     "Update the YouTube engine" to "تحديث محرك YouTube",
     "Checking…" to "جارٍ التحقق…",
     "Version {n}. Fixes for when YouTube changes something, without reinstalling the app" to "الإصدار {n}. إصلاحات لما يغيّره YouTube، دون إعادة تثبيت التطبيق",
