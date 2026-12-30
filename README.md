@@ -2,7 +2,7 @@
 
 TubeALi is Ali Ab's personal Android fork of
 [TubeHaus](https://github.com/biolend83/tubehaus) by biolend83, based on its
-`android-app` branch (version 3.0.1). All credit for the original app goes to
+`android-app` branch (version 3.1.0). All credit for the original app goes to
 its author; this fork is not affiliated with or endorsed by TubeHaus, YouTube,
 or Google.
 

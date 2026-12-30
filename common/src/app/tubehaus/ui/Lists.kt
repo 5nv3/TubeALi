@@ -278,13 +278,14 @@ fun ItemGrid(
     val prefs = app.store.settings.state.collectAsState().value
     val hideWatched = prefs.hideWatched
     val pos = if (hideWatched && !own) app.store.lib.state.collectAsState().value.pos else emptyMap()
+    val noMembers = prefs.hideMembers
     val words = prefs.blockWords
     val slop = aiSlopSet(app)
     // one gate for every list: blocked words, hidden channels and (with Hide Shorts on) Shorts
     // never reach a card, whichever screen loaded them; your own lists stay yours
     val list = items.distinctBy { it.id }.filter { own || when (it) {
         is Video -> !(it.id in dismissed || it.channelId in hiddenChannels || app.noShorts && it.short ||
-            hideWatched && seenToEnd(pos[it.id]) || blockedBy(words, it) || it.channelId in slop)
+            hideWatched && seenToEnd(pos[it.id]) || noMembers && it.members || blockedBy(words, it) || it.channelId in slop)
         is app.tubehaus.engine.Channel -> it.id !in hiddenChannels && !blockedBy(words, it)
         is app.tubehaus.engine.Playlist -> blockNorm(it.author) !in hiddenNames && !blockedBy(words, it)
         else -> true

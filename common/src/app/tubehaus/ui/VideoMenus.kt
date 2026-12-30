@@ -54,9 +54,10 @@ fun AppState.dismissed(v: Video): Boolean {
     val hiddenChannels = remember(taste.hiddenChannels) { taste.hiddenChannels.toSet() }
     val hideWatched = store.settings.state.collectAsState().value.hideWatched
     val pos = if (hideWatched) store.lib.state.collectAsState().value.pos else emptyMap()
+    val noMembers = store.settings.state.collectAsState().value.hideMembers
     val words = store.settings.state.collectAsState().value.blockWords
     val slop = aiSlopSet(this)
-    return !ownList() && (v.id in hidden || v.channelId in hiddenChannels || noShorts && v.short || hideWatched && seenToEnd(pos[v.id]) || blockedBy(words, v) || v.channelId in slop)
+    return !ownList() && (v.id in hidden || v.channelId in hiddenChannels || noShorts && v.short || hideWatched && seenToEnd(pos[v.id]) || noMembers && v.members || blockedBy(words, v) || v.channelId in slop)
 }
 
 /**

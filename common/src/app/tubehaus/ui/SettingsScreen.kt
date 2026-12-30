@@ -79,7 +79,7 @@ val UNDER_PARTS = listOf(
     "description" to "Description",
 )
 
-const val VERSION = "3.0.1"
+const val VERSION = "3.1.0"
 
 /** Settings' categories, as cards on its first page: key, icon, title, what is inside */
 private class Cat(val key: String, val icon: Symbol, val title: String, val sub: String)
@@ -408,7 +408,7 @@ private fun SettingsRows(
             if (app.platform.touch && !app.platform.tv) r.row("display", tr("Big cards under the video") + " related next list") {
                 Toggle(tr("Big cards under the video"), tr("What comes next as big pictures, not a list"), s.relatedCards) { b -> set { it.copy(relatedCards = b) } }
             }
-            val sizes = listOf(1f to tr("Normal"), 1.15f to tr("Large"), 1.3f to tr("Larger"), 1.5f to tr("Largest"))
+            val sizes = listOf(0.85f to tr("Smaller"), 1f to tr("Normal"), 1.15f to tr("Large"), 1.3f to tr("Larger"), 1.5f to tr("Largest"))
             r.row("display", tr("Text size") + " font") {
                 Seg(tr("Text size"), "${sizes.firstOrNull { it.first == s.textScale }?.first ?: 1f}", sizes.map { "${it.first}" to it.second }) { c -> set { it.copy(textScale = c.toFloat()) } }
             }
@@ -498,7 +498,10 @@ private fun SettingsRows(
             Choice(tr("Default audio"), name(s.audioDefault), (listOf("original", "", "channel") + LANGS.map { it.first }).map { it to name(it) }) { c -> set { it.copy(audioDefault = c) } }
         }
         r.row("player", tr("Keep music apart") + " music songs history home recommendations") {
-            Toggle(tr("Keep music apart"), tr("Songs from the Music tab stay out of your video history and Home's recommendations"), s.musicApart) { b -> set { it.copy(musicApart = b) } }
+            Toggle(tr("Keep music apart"), tr("Songs from the Music tab stay out of your video history, your liked videos and Home's recommendations"), s.musicApart) { b ->
+                // Home at once without what the songs taught it, or with it again
+                set { it.copy(musicApart = b) }; app.rec.clearCache(); HomeCtl.changed()
+            }
         }
         if (s.channelSpeed.isNotEmpty()) r.row("player", tr("Channel speeds") + " speed") {
             SItem(tr("Forget the channel speeds"), tr("{n} channels have a speed of their own").replace("{n}", "${s.channelSpeed.size}")) { set { it.copy(channelSpeed = emptyMap()) }; app.toast(tr("Done")) }
@@ -553,7 +556,7 @@ private fun SettingsRows(
             Toggle(tr("Double-tap to skip"), tr("Double-tap the left or right of the video to go back or forward 10 seconds"), s.doubleTapSeek) { b -> set { it.copy(doubleTapSeek = b) } }
         }
         if (touch && s.doubleTapSeek) r.row("player", tr("Skip by") + " double tap seek seconds") {
-            val opts = listOf(10, 15, 20, 30).map { "$it" to "$it s" }
+            val opts = listOf(1, 2, 3, 5, 10, 15, 20, 30).map { "$it" to "$it s" }
             Choice(tr("Skip by"), "${s.doubleTapSec} s", opts) { c -> set { it.copy(doubleTapSec = c.toInt()) } }
         }
         if (touch) r.row("player", tr("Swipe to seek") + " gestures scrub") {
@@ -602,8 +605,8 @@ private fun SettingsRows(
             Toggle(tr("Progress line under the video"), tr("A thin line shows how far the video has played while the controls are hidden"),
                 progressLine(s.progressLine, app.platform.touch)) { b -> set { it.copy(progressLine = b) } }
         }
-        if (android && !app.platform.tv) r.row("player", tr("Ambient mode")) {
-            Toggle(tr("Ambient mode"), tr("In the dark theme, the video's colours glow softly around it"), s.ambient) { b -> set { it.copy(ambient = b) } }
+        if (app.player.canFrame && !app.platform.tv) r.row("player", tr("Ambient mode")) {
+            Toggle(tr("Ambient mode"), tr("In the dark theme, the video's colours glow softly around it"), s.ambientOn(app)) { b -> set { it.withAmbient(app, b) } }
         }
         // a computer (#434): a row of its own; two switches in one row are drawn over each other (#483)
         if (!app.platform.touch && !app.platform.tv) r.row("player", tr("Only the video") + " up next comments focus") {
@@ -731,6 +734,9 @@ private fun SettingsRows(
         r.row("focus", tr("Hide thumbnails")) { Toggle(tr("Hide thumbnails"), tr("Titles only, no pictures to click on"), s.hideThumbs) { b -> set { it.copy(hideThumbs = b) } } }
         r.row("focus", tr("Hide comments")) { Toggle(tr("Hide comments"), tr("No comments under videos"), s.hideComments) { b -> set { it.copy(hideComments = b) } } }
         r.row("focus", tr("Hide watched videos")) { Toggle(tr("Hide watched videos"), tr("Videos you've watched to the end are left out of Home, Subscriptions, search and related videos"), s.hideWatched) { b -> set { it.copy(hideWatched = b, dimWatched = it.dimWatched && !b) } } }
+        r.row("focus", tr("Hide members-only videos") + " member paid join") {
+            Toggle(tr("Hide members-only videos"), tr("Videos only a channel's paying members can watch are left out of lists. They don't play in TubeHaus"), s.hideMembers) { b -> set { it.copy(hideMembers = b) } }
+        }
         if (!s.homeOff) r.row("focus", tr("Home opens on") + " home start default chip discover new") {
             Seg(tr("Home opens on"), "${s.homeStart}", listOf("0" to tr("All"), "2" to tr("New to you"), "1" to tr("Discover"))) { c -> set { it.copy(homeStart = c.toInt()) } }
         }
@@ -952,7 +958,7 @@ private fun SettingsRows(
         if (app.platform.canStayOnTop) r.row("system", tr("Always on top") + " window top over pin float") {
             Toggle(tr("Always on top"), tr("The TubeHaus window stays over the other windows"), s.onTop) { b -> set { it.copy(onTop = b) } }
         }
-        if (System.getProperty("os.name").orEmpty().let { it.startsWith("Windows") || it.startsWith("Linux") || it.startsWith("Mac") } && !System.getProperty("java.vendor").orEmpty().contains("Android", ignoreCase = true)) r.row("system", tr("Discord Rich Presence") + " discord rpc activity game status watch listen playing") {
+        if (app.platform.name == "desktop") r.row("system", tr("Discord Rich Presence") + " discord rpc activity game status watch listen playing") {
             Toggle(tr("Discord Rich Presence"), tr("Share what you're watching or listening to with Discord"), s.discordRpc) { b -> set { it.copy(discordRpc = b) } }
         }
         // ------------------------------------------------------------------ about

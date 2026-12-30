@@ -177,6 +177,25 @@ fun ShortsScreen(app: AppState) {
         if (liked || spent >= 0.8 * s.lengthSec) { seeds.remove(v.id); seeds.add(0, v.id) }
     }
 
+    // a Short played to its end is in the history, and its channel's new-upload ring goes, as with a video (#733)
+    LaunchedEffect(Unit) {
+        var at = 0L
+        var id: String? = null
+        var kept: String? = null
+        player.state.collect { st ->
+            if (st.videoId != id) { id = st.videoId; at = 0L; kept = null }
+            val v = current?.takeIf { it.id == st.videoId } ?: return@collect
+            val before = at
+            at = st.positionMs
+            if (kept == v.id || !shortEnded(before, at, st.durationMs) || app.store.people.value.current != person) return@collect
+            val s = streams[v.id] ?: return@collect
+            kept = v.id
+            val len = (st.durationMs / 1000).coerceAtLeast(1)
+            app.store.savePosition(v.copy(title = v.title.ifEmpty { s.title }, channelId = s.channelId.ifEmpty { v.channelId },
+                author = s.author.ifEmpty { v.author }, lengthSec = v.lengthSec.takeIf { it > 0 } ?: len.toInt()), len, len)
+        }
+    }
+
     fun go(by: Int) {
         val to = (pager.currentPage + by).coerceIn(0, maxOf(0, list.size - 1))
         if (to != pager.currentPage) scope.launch { pager.animateScrollToPage(to) }
@@ -270,6 +289,13 @@ fun ShortsScreen(app: AppState) {
     }
 }
 
+/**
+ * A Short reached its end: played on to nearly there, or started over since [before] (they play in a loop), in ms.
+ * A place that doesn't move doesn't count: the player may still report the last one's for a moment.
+ */
+internal fun shortEnded(before: Long, now: Long, length: Long): Boolean =
+    length > 0 && (before in 1 until now && now >= length * 0.93 || before >= length * 0.75 && now < length * 0.25)
+
 /** a swipe moves one Short on (or back), however fast: no run on through several */
 private fun onePage(lazy: LazyListState): SnapLayoutInfoProvider {
     val base = SnapLayoutInfoProvider(lazy, SnapPosition.Start)
@@ -310,9 +336,21 @@ private fun Modifier.wheelPages(pager: Pages, scope: CoroutineScope): Modifier =
 }
 
 @Composable
+private fun ShortTrack(player: VideoPlayer, modifier: Modifier) {
+    val st by player.state.collectAsState()
+    Track(
+        value = if (st.durationMs > 0) (st.positionMs.toFloat() / st.durationMs).coerceIn(0f, 1f) else 0f, color = Red,
+        onDrag = {}, onDone = { f -> player.seekTo((f * st.durationMs).toLong()) },
+        modifier = modifier,
+        label = tr("Seek bar"), state = tr("{a} of {b}").replace("{a}", durationMs(st.positionMs)).replace("{b}", durationMs(st.durationMs)),
+    )
+}
+
+@Composable
 private fun ShortPage(app: AppState, v: Video, s: Stream?, active: Boolean) {
     val player = app.player
-    val st by player.state.collectAsState()
+    val st by player.state.calmState()
+    val begun by player.state.atPosition { it > 0 }
     val lib by app.store.lib.state.collectAsState()
     val full = s?.asVideo() ?: v
     val liked = lib.likes.any { it.id == v.id }
@@ -387,7 +425,7 @@ private fun ShortPage(app: AppState, v: Video, s: Stream?, active: Boolean) {
         ) {
             // the video plays behind the page (ShortsScreen): its picture only until it starts
             // it fades away as the video starts under it, rather than vanishing in one frame
-            AnimatedVisibility(!app.store.settings.value.hideThumbs && !(mine && (player.advancing(st) || st.positionMs > 0)), Modifier.fillMaxSize(),
+            AnimatedVisibility(!app.store.settings.value.hideThumbs && !(mine && (player.advancing(st) || begun)), Modifier.fillMaxSize(),
                 enter = fadeIn(tween(0)), exit = fadeOut(tween(260))) { Img(v.thumb, Modifier.fillMaxSize()) }
             // paused: a play sign that pops in (and shrinks away when it plays again)
             AnimatedVisibility(mine && !st.playing && !st.buffering, Modifier.align(Alignment.Center),
@@ -479,14 +517,7 @@ private fun ShortPage(app: AppState, v: Video, s: Stream?, active: Boolean) {
                 }
             }
             // a thin bar along the very bottom for how far it has played; it thickens under a finger
-            if (mine && st.durationMs > 0) {
-                Track(
-                    value = (st.positionMs.toFloat() / st.durationMs).coerceIn(0f, 1f), color = Red,
-                    onDrag = {}, onDone = { f -> player.seekTo((f * st.durationMs).toLong()) },
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().offset(y = 10.dp),
-                    label = tr("Seek bar"), state = tr("{a} of {b}").replace("{a}", durationMs(st.positionMs)).replace("{b}", durationMs(st.durationMs)),
-                )
-            }
+            if (mine && st.durationMs > 0) ShortTrack(player, Modifier.align(Alignment.BottomCenter).fillMaxWidth().offset(y = 10.dp))
         }
     }
     if (comments) Sheet(onDismissRequest = { comments = false }) {

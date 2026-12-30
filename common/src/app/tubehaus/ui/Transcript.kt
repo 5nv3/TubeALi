@@ -15,6 +15,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -48,7 +49,7 @@ internal val transcripts = HashMap<String, List<Vtt.Line>>()
 fun TranscriptPanel(app: AppState, onClose: (() -> Unit)?) {
     val pb = app.playback
     val s = pb.stream
-    val st by app.player.state.collectAsState()
+    val st by app.player.state.calmState()
     val choice = remember(s) { pb.captionChoice(s) }
     // a language picked here, else the captions on screen if there are any, else the track the captions button would pick
     var picked by remember(s) { mutableStateOf<Caption?>(null) }
@@ -103,7 +104,7 @@ fun TranscriptPanel(app: AppState, onClose: (() -> Unit)?) {
                 }
             }
             if (aiOn && (lines?.isNotEmpty() == true || ai)) IconButton(onClick = { ai = !ai }) {
-                Icon(if (ai) Sym.Sparkle.fill else Sym.Sparkle.outline, tr("Ask AI"), tint = if (ai) c.primary else androidx.compose.ui.graphics.Color.Unspecified)
+                Icon(if (ai) Sym.Sparkle.fill else Sym.Sparkle.outline, tr("Ask AI"), tint = if (ai) c.primary else LocalContentColor.current)
             }
             if (onClose != null) IconButton(onClick = onClose) { Icon(Sym.Close.fill, tr("Close")) }
         }
@@ -123,15 +124,17 @@ fun TranscriptPanel(app: AppState, onClose: (() -> Unit)?) {
             l == null -> Busy(Modifier.fillMaxWidth().padding(32.dp))
             else -> {
                 val list = rememberLazyListState()
+                val bar = !app.platform.touch && !app.platform.tv   // a mouse: a long transcript is slow to wheel through (#724)
                 val term = q.trim()
                 val shown = if (term.isEmpty()) l.withIndex().toList() else l.withIndex().filter { it.value.text.contains(term, ignoreCase = true) }
-                val cur = l.indexOfLast { it.startMs <= st.positionMs + 200 }
+                val cur by app.player.state.atPosition(l) { pos -> l.indexOfLast { it.startMs <= pos + 200 } }
                 // follows the video while you are not searching or scrolling yourself
                 LaunchedEffect(cur, term.isEmpty()) {
                     if (term.isEmpty() && cur >= 0 && !list.isScrollInProgress) list.animateScrollToItem((cur - 3).coerceAtLeast(0))
                 }
                 if (shown.isEmpty()) Empty(tr("No line has \"{q}\"").replace("{q}", term))
-                else LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
+                else LazyColumn(Modifier.fillMaxSize().let { if (bar) it.scrollBar(list) else it }, state = list,
+                    contentPadding = PaddingValues(end = if (bar) BAR_ROOM else 0.dp, bottom = 24.dp)) {
                     if (term.isNotEmpty()) item {
                         Text(tr("{n} lines").replace("{n}", "${shown.size}"), Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)

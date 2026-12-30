@@ -145,7 +145,7 @@ data class Settings(
     val timeLeft: Boolean = false,
     /** channels whose sponsors and other marked parts are not skipped by themselves */
     val sponsorKeep: List<String> = emptyList(),
-    /** songs from the Music tab stay out of the watch history and of what Home learns */
+    /** songs from the Music tab stay out of the watch history, the liked videos and what Home learns (rec/Recommend.kt Songs) */
     val musicApart: Boolean = false,
     /** Voice-over: the captions read aloud in this language ("" the app's), and how fast */
     val voiceLang: String = "",
@@ -215,6 +215,8 @@ data class Settings(
     val uploadAlerts: Boolean = true,
     /** videos watched to the end are left out of Home, Subscriptions, search and related videos */
     val hideWatched: Boolean = false,
+    /** videos for a channel's paying members (they don't play without their account) are left out of the same lists (#720) */
+    val hideMembers: Boolean = false,
     /** words (or channel names) whose videos are left out of Home, Subscriptions, search and related videos */
     val blockWords: List<String> = emptyList(),
     /** AiSList's AI-made channels left out of Home, search and related videos (engine/AiSlop.kt) */
@@ -377,6 +379,9 @@ data class Settings(
     val tvMode: Int = 0,
     /** dark theme: the video's colours glow softly around it, as on YouTube */
     val ambient: Boolean = true,
+    /** the same on a computer, where it is off until it's switched on: the glow is one more thing to draw for every
+     *  frame, and older ones are busy enough with the video (#742) */
+    val ambientPc: Boolean = false,
     /** the video playing, in the list box beside the video: a plain highlight instead of the neon frame */
     val noNeon: Boolean = false,
     /** Android: video bytes over Chrome's network stack (Cronet, QUIC) instead of OkHttp; off = OkHttp only */
